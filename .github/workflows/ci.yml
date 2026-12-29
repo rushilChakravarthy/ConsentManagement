@@ -1,0 +1,68 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Tests on the embedded database
+        run: npm test
+      - name: Tests on PostgreSQL
+        run: npm test
+        env: { TEST_DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres" }
+
+  journeys:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "**/package-lock.json" }
+      - run: npm ci && npm ci --prefix apps/keeper && npm ci --prefix apps/shop
+      - run: npm run typecheck --prefix apps/keeper && npm run typecheck --prefix apps/shop
+      - run: npm run build:web
+      - run: npm run e2e
+        env: { SHOTS: shots }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: shots }
+
+  android:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { app: [keeper, shop] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "apps/${{ matrix.app }}/package-lock.json" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+        working-directory: apps/${{ matrix.app }}
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: apps/${{ matrix.app }}
+        env: { ALLOW_HTTP: "1", CI: "1" }
+      # Demonstration build: signed with the standard debug key and allowed to use http on local Wi-Fi.
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+        working-directory: apps/${{ matrix.app }}/android
+        env: { ALLOW_HTTP: "1", NODE_ENV: production }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-android
+          path: apps/${{ matrix.app }}/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

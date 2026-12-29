@@ -19,7 +19,7 @@ export default function RecordScreen() {
       <Card><Facts items={[['App', r.app.name], ['Person', r.person], ['Decided', date(r.decidedAt, true)], ['Ends', r.expiresAt ? date(r.expiresAt, true) : ''], ['Notice', `Version ${r.noticeVersion}`], ['Read in', LANGUAGE_NAMES[r.language] ?? r.language]]} /></Card>
       <T kind="heading">What the person saw</T>
       <Choice label="Language" value={language} onChange={setPicked} options={r.notice.languages.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] ?? l }))} />
-      <Card tone="tint"><T kind="heading">{inLang(r.notice.title, language)}</T><T>{inLang(r.notice.body, language)}</T>{p ? <><T kind="strong">{inLang(p.title, language)}</T><T>{inLang(p.description, language)}</T><PurposeFacts p={p} /></> : null}
+      <Card tone="tint"><T kind="heading">{inLang(r.notice.title, language)}</T><T>{inLang(r.notice.body, language)}</T>{p ? <><T kind="strong">{inLang(p.title, language)}</T><T>{inLang(p.description, language)}</T><PurposeFacts p={p} language={language} /></> : null}
         <T kind="small">Fingerprint of this notice</T><T kind="mono" selectable>{r.noticeHash}</T></Card>
       <T kind="heading">Every decision</T>
       {r.events.map((e) => <Card key={e.position}><T kind="strong">{data(e.type.replace('consent.', ''))}</T><T kind="small">{date(e.at, true)}. Notice version {e.noticeVersion}. History entry {e.position}.</T></Card>)}

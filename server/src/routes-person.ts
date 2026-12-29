@@ -185,10 +185,12 @@ export function personRoutes(app: FastifyInstance, ctx: Ctx) {
   })
 
   const history = async (personId: string) => (await ctx.db.query(
-    `SELECT l.at, l.type, l.payload, a.name AS app, o.name AS organization FROM ledger l
+    `SELECT l.at, l.type, l.payload, a.name AS app, o.name AS organization, n.content AS notice FROM ledger l
      JOIN subjects s ON s.id = l.subject JOIN apps a ON a.id = s.app_id JOIN orgs o ON o.id = a.org_id
+     JOIN notice_versions n ON n.app_id = a.id AND n.version = (l.payload->>'noticeVersion')::int
      WHERE s.person_id = $1 AND l.type LIKE 'consent.%' ORDER BY l.at DESC, l.seq DESC`, [personId])).rows.map((r) => ({
     at: r.at, decision: r.type.slice('consent.'.length), app: r.app, organization: r.organization, purpose: r.payload.purpose,
+    purposeTitle: (r.notice as NoticeContent).purposes.find((p) => p.code === r.payload.purpose)?.title ?? {},
     dataTypes: r.payload.dataTypes, noticeVersion: r.payload.noticeVersion, language: r.payload.language, expiresAt: r.payload.expiresAt,
   }))
   app.get('/me/history', async (req) => history((await person(req)).personId))

@@ -1,0 +1,95 @@
+openapi: 3.1.0
+info: { title: Consent protocol, version: "1.0", description: For participating applications. See protocol.md. }
+servers: [{ url: "https://consent.example.org" }]
+security: [{ appToken: [] }]
+paths:
+  /oauth/token:
+    post:
+      summary: Get an access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded: { schema: { $ref: "#/components/schemas/TokenRequest" } }
+          application/json: { schema: { $ref: "#/components/schemas/TokenRequest" } }
+      responses:
+        "200":
+          description: A token for 5 minutes
+          content: { application/json: { schema: { type: object, required: [access_token, token_type, expires_in], properties: { access_token: { type: string }, token_type: { const: Bearer }, expires_in: { type: integer } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /.well-known/jwks.json:
+    get: { summary: Public keys for checking signatures, security: [], responses: { "200": { description: A JSON Web Key Set } } }
+  /v1/connection:
+    get: { summary: Test the connection, responses: { "200": { description: "App, protocol version, notice version and purposes" }, "401": { $ref: "#/components/responses/Error" } } }
+  /v1/consent-requests:
+    post:
+      summary: Ask a person for consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [purposes, state]
+              properties:
+                purposes: { type: array, minItems: 1, maxItems: 20, uniqueItems: true, items: { $ref: "#/components/schemas/Code" } }
+                state: { type: string, minLength: 8, maxLength: 200 }
+                subject: { type: string }
+      responses:
+        "200": { description: Already answered, content: { application/json: { schema: { $ref: "#/components/schemas/Answer" } } } }
+        "201":
+          description: Open the url on the person's phone
+          content: { application/json: { schema: { type: object, required: [status, id, url, expiresAt], properties: { status: { const: pending }, id: { type: string }, url: { type: string, format: uri }, expiresAt: { type: string, format: date-time } } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/consent-requests/{id}:
+    get:
+      summary: See how a request ended, without any identity
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Status, content: { application/json: { schema: { type: object, properties: { id: { type: string }, status: { enum: [pending, completed, no_choice] } } } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/consent-requests/{id}/result:
+    post:
+      summary: Exchange the one-time code for the answer
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [code], properties: { code: { type: string } } } } } }
+      responses:
+        "200": { description: The person's choices, content: { application/json: { schema: { $ref: "#/components/schemas/Answer" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/verify:
+    post:
+      summary: May this app do this, for this person, with this data, now?
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [subject, purpose, dataTypes]
+              properties: { subject: { type: string }, purpose: { $ref: "#/components/schemas/Code" }, dataTypes: { type: array, minItems: 1, maxItems: 20, uniqueItems: true, items: { $ref: "#/components/schemas/Code" } } }
+      responses:
+        "200":
+          description: A signed decision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [allow, reason, expiresAt, decision]
+                properties:
+                  allow: { type: boolean }
+                  reason: { enum: [consent_granted, no_consent, consent_declined, consent_withdrawn, consent_expired, renewal_required, data_not_covered, unknown_purpose, purpose_retired, app_suspended] }
+                  expiresAt: { type: string, format: date-time }
+                  decision: { type: string, description: "JWT, typ consent-decision+jwt. Trust this, not the other fields." }
+        default: { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes: { appToken: { type: http, scheme: bearer } }
+  parameters: { Id: { name: id, in: path, required: true, schema: { type: string } } }
+  responses:
+    Error: { description: Error, content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: object, required: [code, message], properties: { code: { type: string }, message: { type: string } } } } } } } }
+  schemas:
+    Code: { type: string, pattern: "^[a-z][a-z0-9_]{1,39}$" }
+    TokenRequest: { type: object, required: [grant_type], properties: { grant_type: { const: client_credentials }, client_id: { type: string }, client_secret: { type: string } } }
+    State: { enum: [requested, granted, declined, withdrawn, expired, renewal_required] }
+    Answer: { type: object, required: [status, subject, purposes], properties: { status: { enum: [answered, completed] }, subject: { type: string }, purposes: { type: object, additionalProperties: { $ref: "#/components/schemas/State" } } } }

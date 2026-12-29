@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { type ReactNode, useState } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, type TextInputProps, useColorScheme, View } from 'react-native'
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, type TextInputProps, useColorScheme, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { State } from '@/lib/api'
 import { useStore } from '@/lib/store'
@@ -15,6 +15,9 @@ function useFocusRing() {
   const c = useColors(), [on, setOn] = useState(false)
   return { ring: { outlineWidth: on ? 3 : 0, outlineColor: c.focus, outlineStyle: 'solid' as const, outlineOffset: 2 }, focusProps: { onFocus: () => setOn(true), onBlur: () => setOn(false) } }
 }
+
+/** In a browser, Space must work on switches, checkboxes and choices too. Phones already do this. */
+const onSpace = (go: () => void): object => (Platform.OS === 'web' ? { onKeyDown: (e: any) => { if (e.key === ' ') { e.preventDefault(); go() } } } : {})
 
 export function T({ children, kind = 'body', color, center, ...p }: { children: ReactNode; kind?: 'title' | 'heading' | 'body' | 'strong' | 'small' | 'mono'; color?: string; center?: boolean; numberOfLines?: number; selectable?: boolean }) {
   const c = useColors()
@@ -48,11 +51,18 @@ export const Grow = ({ children }: { children: ReactNode }) => <View style={{ fl
 export const Line = () => <View style={{ height: 1, backgroundColor: useColors().line }} />
 export const Ic = ({ name, color, size = 20 }: { name: Icon; color?: string; size?: number }) => { const c = useColors(); return <Ionicons name={name} size={size} color={color ?? c.soft} aria-hidden /> }
 
-export function Button({ label, onPress, kind = 'main', busy, disabled, icon, hint, fit }: { label: string; onPress: () => void; kind?: 'main' | 'quiet' | 'danger' | 'plain'; busy?: boolean; disabled?: boolean; icon?: Icon; hint?: string; fit?: boolean }) {
+export function Button({ label, onPress, kind = 'main', busy, disabled, icon, hint, fit, takeFocus }: { label: string; onPress: () => void; /** Moves the keyboard and screen reader here when it appears. */ takeFocus?: boolean; kind?: 'main' | 'quiet' | 'danger' | 'plain'; busy?: boolean; disabled?: boolean; icon?: Icon; hint?: string; fit?: boolean }) {
   const c = useColors(), { ring, focusProps } = useFocusRing()
+  const ref = useRef<ComponentRef<typeof View>>(null), off = !!disabled || !!busy
+  useEffect(() => { if (off) focusProps.onBlur() }, [off])
+  useEffect(() => {
+    if (!takeFocus) return
+    const timer = setTimeout(() => { if (!ref.current) return; if (Platform.OS === 'web') ref.current.focus(); else AccessibilityInfo.sendAccessibilityEvent(ref.current as never, 'focus') }, 100)
+    return () => clearTimeout(timer)
+  }, [takeFocus])
   const bg = kind === 'main' ? c.brand : kind === 'danger' ? c.bad : 'transparent', ink = kind === 'main' ? c.onBrand : kind === 'danger' ? c.card : c.brand
   return (
-    <Pressable role="button" accessibilityHint={hint} accessibilityState={{ busy: !!busy, disabled: !!disabled || !!busy }} disabled={disabled || busy} onPress={onPress} {...focusProps}
+    <Pressable ref={ref} role="button" accessibilityHint={hint} accessibilityState={{ busy: !!busy, disabled: !!disabled || !!busy }} disabled={disabled || busy} onPress={onPress} {...focusProps}
       style={({ pressed }) => [{ minHeight: 50, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 10, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', alignSelf: fit ? 'flex-start' : 'stretch', backgroundColor: bg, borderWidth: kind === 'quiet' ? 1.5 : 0, borderColor: c.brand, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }, ring]}>
       {busy ? <ActivityIndicator color={ink} /> : icon ? <Ic name={icon} color={ink} /> : null}
       <Text style={{ color: ink, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center', flexShrink: 1 }}>{label}</Text>
@@ -86,7 +96,7 @@ export function Field({ label, hint, error, multiline, ...p }: TextInputProps & 
 export function Toggle({ label, value, onChange, on, off }: { label: string; value: boolean; onChange: (v: boolean) => void; on: string; off: string }) {
   const c = useColors(), { ring, focusProps } = useFocusRing()
   return (
-    <Pressable role="switch" aria-checked={value} accessibilityState={{ checked: value }} accessibilityLabel={label} onPress={() => onChange(!value)} {...focusProps}
+    <Pressable role="switch" aria-checked={value} accessibilityState={{ checked: value }} accessibilityLabel={label} onPress={() => onChange(!value)} {...onSpace(() => onChange(!value))} {...focusProps}
       style={[{ minHeight: 54, borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: value ? c.brand : c.bg, borderWidth: 1.5, borderColor: value ? c.brand : c.soft }, ring]}>
       <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: value ? c.onBrand : c.ink }}>{value ? on : off}</Text>
       <View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: value ? c.onBrand : c.soft, alignItems: value ? 'flex-end' : 'flex-start' }}>
@@ -98,7 +108,7 @@ export function Toggle({ label, value, onChange, on, off }: { label: string; val
 export function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   const c = useColors(), { ring, focusProps } = useFocusRing()
   return (
-    <Pressable role="checkbox" aria-checked={value} accessibilityState={{ checked: value }} accessibilityLabel={label} onPress={() => onChange(!value)} {...focusProps} style={[{ minHeight: 48, borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }, ring]}>
+    <Pressable role="checkbox" aria-checked={value} accessibilityState={{ checked: value }} accessibilityLabel={label} onPress={() => onChange(!value)} {...onSpace(() => onChange(!value))} {...focusProps} style={[{ minHeight: 48, borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }, ring]}>
       <Ic name={value ? 'checkbox' : 'square-outline'} size={26} color={value ? c.brand : c.soft} /><Grow><T>{label}</T></Grow>
     </Pressable>
   )
@@ -113,7 +123,7 @@ export function Choice<V extends string>({ label, options, value, onChange }: { 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const c = useColors(), { ring, focusProps } = useFocusRing()
   return (
-    <Pressable role="radio" aria-checked={on} accessibilityState={{ checked: on }} onPress={onPress} {...focusProps}
+    <Pressable role="radio" aria-checked={on} accessibilityState={{ checked: on }} onPress={onPress} {...onSpace(onPress)} {...focusProps}
       style={[{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, borderWidth: 1.5, borderColor: on ? c.brand : c.line, backgroundColor: on ? c.brand : c.card }, ring]}>
       <Text style={{ color: on ? c.onBrand : c.ink, fontSize: 15, lineHeight: 23, fontWeight: '600' }}>{label}</Text>
     </Pressable>

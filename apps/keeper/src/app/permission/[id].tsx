@@ -27,14 +27,14 @@ export default function PermissionScreen() {
       <Problem error={failed} />
       {isWaiting ? <T color={c.warn}>{t('waitingText')}</T> : asking ? <>
         <T kind="strong">{t('withdrawAsk', { app: p.app.name })}</T>
-        <Button kind="danger" label={t('withdrawYes')} busy={busy} onPress={stop} /><Button kind="quiet" label={t('keep')} disabled={busy} onPress={() => setAsking(false)} />
+        <Button takeFocus kind="danger" label={t('withdrawYes')} hint={t('withdrawAsk', { app: p.app.name })} busy={busy} onPress={stop} /><Button kind="quiet" label={t('keep')} disabled={busy} onPress={() => setAsking(false)} />
       </> : live ? <Button kind="quiet" label={t('withdraw')} onPress={() => setAsking(true)} />
         : offer ? <Button label={t('allowNow')} busy={busy} onPress={allow} /> : <T color={c.soft}>{t('notOffered')}</T>}
     </>}>
       <View style={{ gap: 8 }}><T kind="title">{inLang(purpose.title, language)}</T><T color={c.soft}>{p.app.name}, {p.app.organization}</T><StateTag state={isWaiting ? 'waiting' : p.state} /></View>
-      {offer ? <Changes list={p.current!.changes} /> : null}
+      {offer ? <Changes list={p.current!.changes} language={language} /> : null}
       <Choice label={t('noticeLanguage')} value={language} onChange={setPicked} options={notice.languages.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] ?? l }))} />
-      <Card><T>{inLang(purpose.description, language)}</T><PurposeFacts p={purpose} /></Card>
+      <Card><T>{inLang(purpose.description, language)}</T><PurposeFacts p={purpose} language={language} /></Card>
       <Card>
         <T kind="small">{t(offer ? 'noticeNow' : 'noticeSeen', { v: notice.version })}</T>
         <T kind="heading">{inLang(notice.title, language)}</T><T>{inLang(notice.body, language)}</T>

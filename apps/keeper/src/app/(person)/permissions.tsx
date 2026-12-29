@@ -42,7 +42,7 @@ export default function Permissions() {
   const apps = [...new Set(value.map((p) => p.app.id))].map((id) => ({ app: value.find((p) => p.app.id === id)!.app, all: value.filter((p) => p.app.id === id), list: value.filter((p) => p.app.id === id && fits(p, filter)) })).filter((a) => a.list.length)
   const confirm = (key: string, question: string, yes: string, go: () => void) => asking === key ? (
     <View style={{ gap: 10, paddingTop: 4 }}><T kind="strong">{question}</T><Problem error={failed} />
-      <Button kind="danger" label={yes} busy={busy} onPress={go} /><Button kind="quiet" label={t('keep')} disabled={busy} onPress={() => setAsking(null)} /></View>
+      <Button takeFocus kind="danger" label={yes} hint={question} busy={busy} onPress={go} /><Button kind="quiet" label={t('keep')} disabled={busy} onPress={() => setAsking(null)} /></View>
   ) : null
   const ask = (key: string) => { setFailed(null); setAsking(key) }
 

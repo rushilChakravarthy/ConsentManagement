@@ -61,6 +61,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     hide.current = setTimeout(() => setMessage(null), 7000)
   }, [])
 
+  const announceSent = useRef(() => {})
+  announceSent.current = () => announce(say(lang, 'waitingSent'))
+
   const flush = useCallback(async () => {
     if (flushing.current || !queue.current.length) return
     flushing.current = true
@@ -71,6 +74,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         await setQueue(queue.current.filter((x) => x !== id))
         setSent((n) => n + 1)
+        announceSent.current()
       }
     } finally { flushing.current = false }
   }, [setQueue])

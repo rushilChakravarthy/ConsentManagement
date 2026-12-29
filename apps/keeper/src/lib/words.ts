@@ -20,6 +20,7 @@ const words = {
   waitingText: ['You are offline. This is not withdrawn yet. We will send it when you are back online.', 'आप ऑफ़लाइन हैं। यह अभी वापस नहीं हुआ है। ऑनलाइन आते ही हम इसे भेज देंगे।'],
   withdraw: ['Withdraw', 'वापस लें'], withdrawAsk: ['Stop {app} from using this?', 'क्या {app} को यह इस्तेमाल करने से रोकें?'], withdrawYes: ['Yes, withdraw', 'हाँ, वापस लें'], keep: ['Keep it', 'रहने दें'],
   withdrawnNow: ['Withdrawn. {app} must stop within 60 seconds.', 'वापस ले लिया। {app} को 60 सेकंड में रुकना होगा।'],
+  waitingSent: ['You are back online. Your withdrawal went through.', 'आप फिर ऑनलाइन हैं। आपकी वापसी पूरी हो गई।'],
   withdrawAll: ['Withdraw everything from {app}', '{app} से सब कुछ वापस लें'], withdrawAllAsk: ['These will stop: {list}', 'ये रुक जाएँगे: {list}'], withdrawAllYes: ['Yes, withdraw all', 'हाँ, सब वापस लें'],
   details: ['Details', 'विवरण'], review: ['Review', 'देखें'], allowAgain: ['Allow again', 'फिर अनुमति दें'], allowNow: ['Allow this', 'अनुमति दें'], allowedNow: ['Allowed. You can withdraw any time.', 'अनुमति दी गई। आप कभी भी वापस ले सकते हैं।'],
   since: ['Since {date}', '{date} से'], until: ['Ends {date}', '{date} को समाप्त'], decidedOn: ['On {date}', '{date} को'],
@@ -62,4 +63,6 @@ export const say = (lang: Lang, key: Key, vars: Record<string, string | number> 
 export const sayData = (lang: Lang, code: string) => data[code]?.[lang === 'hi' ? 1 : 0] ?? (code.charAt(0).toUpperCase() + code.slice(1)).replaceAll('_', ' ')
 export const sayError = (lang: Lang, code: string, message: string) =>
   code === 'offline' ? say(lang, 'cannotReach') : lang === 'hi' ? errors[code] ?? 'कुछ गलत हुआ। फिर कोशिश करें।' : message
+/** The words around a notice follow the notice's language when the app speaks it. */
+export const nearest = (notice: string | undefined, app: Lang): Lang => (notice === 'en' || notice === 'hi' ? notice : app)
 export const LANGUAGE_NAMES: Record<string, string> = { en: 'English', hi: 'हिन्दी', ta: 'தமிழ்', te: 'తెలుగు', ml: 'മലയാളം', kn: 'ಕನ್ನಡ' }
