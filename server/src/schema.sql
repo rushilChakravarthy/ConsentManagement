@@ -90,8 +90,10 @@ CREATE OR REPLACE TRIGGER ledger_append_only BEFORE UPDATE OR DELETE OR TRUNCATE
 CREATE OR REPLACE TRIGGER notices_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON notice_versions
   FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
 
+-- Roles belong to the whole server, so another database may create this one at the same moment.
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'consent_app') THEN CREATE ROLE consent_app NOLOGIN; END IF;
+EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
 END $$;
 GRANT USAGE ON SCHEMA public TO consent_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO consent_app;

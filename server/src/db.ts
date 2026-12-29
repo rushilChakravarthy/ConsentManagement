@@ -27,7 +27,8 @@ async function openPostgres(url: string): Promise<Db> {
     await owner.query('SELECT pg_advisory_lock(727274)') // one migration at a time
     await owner.query(schema)
     // Managed hosts do not always give the login role membership of roles it creates.
-    await owner.query('GRANT consent_app TO CURRENT_USER')
+    if (!(await owner.query(`SELECT pg_has_role(current_user, 'consent_app', 'MEMBER') AS ok`)).rows[0].ok)
+      await owner.query('GRANT consent_app TO CURRENT_USER')
   } finally {
     await owner.end()
   }

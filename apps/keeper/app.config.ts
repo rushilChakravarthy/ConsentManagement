@@ -11,6 +11,7 @@ const config: ExpoConfig = {
   ios: { bundleIdentifier: 'org.consentkeeper.app', supportsTablet: true, ...(linkHost ? { associatedDomains: [`applinks:${linkHost}`] } : {}) },
   android: {
     package: 'org.consentkeeper.app', allowBackup: false,
+    blockedPermissions: ['SYSTEM_ALERT_WINDOW', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'VIBRATE'].map((p) => `android.permission.${p}`),
     adaptiveIcon: { foregroundImage: './assets/icon-foreground.png', backgroundColor: '#0B5D47' },
     ...(linkHost ? {
       intentFilters: [{
