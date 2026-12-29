@@ -1,0 +1,1 @@
+{"name":"@consent-keeper/sdk","version":"1.0.0","type":"module","exports":"./src/index.ts","dependencies":{"jose":"^6.3.1"}}

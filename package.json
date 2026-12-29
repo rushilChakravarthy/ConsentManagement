@@ -1,0 +1,28 @@
+{
+  "name": "consent-keeper",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "server",
+    "sdk",
+    "demo/shop-server"
+  ],
+  "scripts": {
+    "server": "node server/src/main.ts",
+    "seed": "node server/src/seed.ts",
+    "shop-server": "node demo/shop-server/src/main.ts",
+    "demo": "node scripts/demo.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

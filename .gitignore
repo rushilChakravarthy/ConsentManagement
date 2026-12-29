@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+.env
+.expo/
+/apps/*/android/
+/apps/*/ios/
+*.apk
+*.log
+expo-env.d.ts
